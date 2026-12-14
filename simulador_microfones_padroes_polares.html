@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Interativo: Ondas Sonoras e Padrões Polares de Microfones</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --front-wave: #22c55e;
+    --rear-wave: #f59e0b;
+    --null-color: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-size: 1.6rem;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .menu-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 22px;
+  }
+  .menu-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    padding: 10px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+    transition: all 0.2s ease;
+  }
+  .menu-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .menu-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 920px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .mic-showcase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .mic-visual-box {
+    width: 180px;
+    height: 180px;
+    background: radial-gradient(circle at center, #26354d 0%, #0f172a 100%);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+  .mic-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .mic-subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .specs-list {
+    list-style: none;
+    font-size: 0.88rem;
+  }
+  .specs-list li {
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .specs-list li:last-child { border-bottom: none; }
+  .specs-list span.label { color: var(--muted); }
+  .specs-list span.val { font-weight: 600; text-align: right; }
+  .explanation-box {
+    margin-top: 14px;
+    background: rgba(15, 23, 42, 0.65);
+    border-left: 3px solid var(--accent);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    color: #e2e8f0;
+  }
+  .sim-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    background: rgba(15, 23, 42, 0.65);
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+  }
+  input[type="range"] {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .angle-badge {
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    min-width: 52px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .quick-angles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .q-btn {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .q-btn:hover { border-color: var(--accent); }
+  .q-btn.null-btn { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+  .canvas-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 680px) {
+    .canvas-grid { grid-template-columns: 1fr; }
+  }
+  .canvas-box {
+    background: #0b1120;
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .canvas-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    display: block;
+  }
+  .meters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .meter-card {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+  .meter-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .meter-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: center;
+    margin-top: 12px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Simulador de Interação de Ondas Sonoras e Padrões Polares</h1>
+    <p>Selecione o tipo de microfone abaixo, gire a fonte sonora e observe como a estrutura física da cápsula cria os ângulos nulos.</p>
+  </header>
+
+  <nav class="menu-bar" id="menuBar">
+    <button class="menu-btn active" data-type="omni">1. Omnidirecional (Condensador)</button>
+    <button class="menu-btn" data-type="cardioid">2. Cardioide (Dinâmico)</button>
+    <button class="menu-btn" data-type="supercardioid">3. Supercardioide (Dinâmico Vocal)</button>
+    <button class="menu-btn" data-type="hypercardioid">4. Hipercardioide (Shotgun / Eletreto)</button>
+    <button class="menu-btn" data-type="figure8">5. Figura-8 / Bidirecional (Fita)</button>
+  </nav>
+
+  <div class="grid">
+    <!-- Painel Esquerdo: Apenas Imagem do Microfone + Parâmetros -->
+    <aside class="card">
+      <div class="mic-showcase">
+        <div class="mic-visual-box" id="micImageContainer" aria-label="Ilustração do tipo de microfone"></div>
+        <div class="mic-title" id="micTitle">Microfone Condensador Omnidirecional</div>
+        <div class="mic-subtitle" id="micExample">Ex.: Condensador de Medição / Lapela</div>
+      </div>
+
+      <ul class="specs-list" id="specsList"></ul>
+
+      <div class="explanation-box" id="physicsNote"></div>
+    </aside>
+
+    <!-- Painel Direito: Simulação de Ondas, Ângulo e Padrão Polar -->
+    <main class="card">
+      <div class="sim-header">
+        <div class="controls">
+          <div class="control-group">
+            <label for="angleSlider"><strong>Ângulo da Fonte:</strong></label>
+            <input type="range" id="angleSlider" min="0" max="360" value="0" step="1">
+            <span class="angle-badge" id="angleDisplay">0°</span>
+          </div>
+          <div class="control-group">
+            <button class="q-btn" id="autoRotateBtn">Girar Automaticamente</button>
+          </div>
+        </div>
+        <div class="quick-angles" id="quickAngles"></div>
+      </div>
+
+      <div class="canvas-grid">
+        <div class="canvas-box">
+          <div class="canvas-title">
+            <span>Interação Física das Ondas na Cápsula</span>
+            <span id="capsuleStatus" style="color:#38bdf8;">Frente + Trás</span>
+          </div>
+          <canvas id="waveCanvas" width="460" height="360"></canvas>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-title">
+            <span>Gráfico Polar e Nulos de Rejeição</span>
+            <span id="nullTag" style="color:#fca5a5;">Nulos: Nenhum</span>
+          </div>
+          <canvas id="polarCanvas" width="340" height="360"></canvas>
+        </div>
+      </div>
+
+      <div class="meters">
+        <div class="meter-card">
+          <div class="meter-label">Captação Relativa (Amplitude)</div>
+          <div class="meter-value" id="ampMeter" style="color:#22c55e;">100%</div>
+        </div>
+        <div class="meter-card">
+          <div class="meter-label">Atenuação no Ângulo Atual</div>
+          <div class="meter-value" id="dbMeter" style="color:#38bdf8;">0.0 dB</div>
+        </div>
+        <div class="meter-card">
+          <div class="meter-label">Movimento do Diafragma</div>
+          <div class="meter-value" id="diagState" style="color:#f8fafc;">Máximo</div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span> Onda Sonora Incidente</div>
+        <div class="legend-item"><span class="dot" style="background:#22c55e;"></span> Pressão na Face Frontal</div>
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Pressão na Face Traseira (Portas Acústicas)</div>
+        <div class="legend-item"><span class="dot" style="background:#ef4444;"></span> Ângulo Nulo (Cancelamento)</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const MICS = {
+  omni: {
+    title: "Condensador Omnidirecional",
+    example: "Ex.: Condensador de Medição / Estúdio Omni",
+    transducer: "Capacitor (+48 V Phantom)",
+    principle: "Pressão Pura (Traseira Selada)",
+    nulls: "Nenhum (Captação 360°)",
+    nullAngles: [],
+    a: 1.0,
+    b: 0.0,
+    rearPorts: false,
+    ribbon: false,
+    note: "<strong>Por que não há ângulo nulo?</strong> A parte traseira da cápsula é totalmente fechada (selada). A onda sonora atua apenas na frente do diafragma, gerando a mesma resposta em qualquer ângulo (0° a 360°).",
+    svg: `<svg viewBox="0 0 160 160" width="145" height="145">
+      <defs>
+        <linearGradient id="omniBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#475569"/>
+          <stop offset="50%" stop-color="#94a3b8"/>
+          <stop offset="100%" stop-color="#334155"/>
+        </linearGradient>
+        <radialGradient id="omniCap" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#e2e8f0"/>
+          <stop offset="100%" stop-color="#64748b"/>
+        </radialGradient>
+      </defs>
+      <!-- Corpo fino de medição -->
+      <rect x="73" y="54" width="14" height="82" rx="4" fill="url(#omniBody)"/>
+      <rect x="71" y="132" width="18" height="14" rx="2" fill="#1e293b" stroke="#64748b"/>
+      <!-- Cápsula esférica/cilíndrica selada no topo -->
+      <rect x="69" y="24" width="22" height="32" rx="11" fill="url(#omniCap)" stroke="#cbd5e1" stroke-width="1.5"/>
+      <line x1="69" y1="36" x2="91" y2="36" stroke="#334155" stroke-width="1.5"/>
+      <line x1="69" y1="42" x2="91" y2="42" stroke="#334155" stroke-width="1.5"/>
+      <!-- Anel identificador -->
+      <rect x="73" y="64" width="14" height="4" fill="#38bdf8"/>
+    </svg>`
+  },
+  cardioid: {
+    title: "Dinâmico Cardioide",
+    example: "Ex.: Vocal de Mão (Bobina Móvel)",
+    transducer: "Bobina Móvel (Sem +48 V)",
+    principle: "50% Pressão + 50% Gradiente",
+    nulls: "180° (Exatamente atrás)",
+    nullAngles: [180],
+    a: 0.5,
+    b: 0.5,
+    rearPorts: true,
+    ribbon: false,
+    note: "<strong>Por que 180° é nulo?</strong> O som que vem de trás (180°) entra pelas portas acústicas traseiras com um atraso interno calculado para atingir a traseira do diafragma no exato instante em que a onda externa atinge a frente. As forças se anulam.",
+    svg: `<svg viewBox="0 0 160 160" width="145" height="145">
+      <defs>
+        <linearGradient id="dynGrip" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="45%" stop-color="#475569"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+        <radialGradient id="dynGrill" cx="38%" cy="32%" r="65%">
+          <stop offset="0%" stop-color="#f1f5f9"/>
+          <stop offset="65%" stop-color="#94a3b8"/>
+          <stop offset="100%" stop-color="#475569"/>
+        </radialGradient>
+      </defs>
+      <!-- Cabo / Empunhadura cônica -->
+      <polygon points="67,68 93,68 89,142 71,142" fill="url(#dynGrip)"/>
+      <!-- Globo metálico -->
+      <circle cx="80" cy="44" r="25" fill="url(#dynGrill)" stroke="#cbd5e1" stroke-width="1.2"/>
+      <!-- Anel central do globo -->
+      <rect x="54" y="42" width="52" height="5" rx="2" fill="#334155"/>
+      <!-- Aberturas acústicas traseiras destacadas -->
+      <rect x="68" y="69" width="24" height="6" rx="2" fill="#f59e0b" opacity="0.85"/>
+    </svg>`
+  },
+  supercardioid: {
+    title: "Dinâmico Supercardioide",
+    example: "Ex.: Vocal de Palco Alta Rejeição",
+    transducer: "Bobina Móvel (Alto SPL)",
+    principle: "37% Pressão + 63% Gradiente",
+    nulls: "125° e 235° (Diagonais traseiras)",
+    nullAngles: [125, 235],
+    a: 0.37,
+    b: 0.63,
+    rearPorts: true,
+    ribbon: false,
+    note: "<strong>Por que 125° e 235° são nulos?</strong> Aumentando a entrada de som pelas portas traseiras (63% gradiente), o ponto de cancelamento perfeito desloca-se para 125° e 235°, criando um pequeno lóbulo de captação em 180°.",
+    svg: `<svg viewBox="0 0 160 160" width="145" height="145">
+      <defs>
+        <linearGradient id="supBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0f172a"/>
+          <stop offset="50%" stop-color="#334155"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </linearGradient>
+        <radialGradient id="supHead" cx="40%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#cbd5e1"/>
+          <stop offset="70%" stop-color="#64748b"/>
+          <stop offset="100%" stop-color="#1e293b"/>
+        </radialGradient>
+      </defs>
+      <!-- Corpo -->
+      <polygon points="68,68 92,68 88,144 72,144" fill="url(#supBody)"/>
+      <!-- Globo achatado moderno -->
+      <rect x="57" y="18" width="46" height="48" rx="20" fill="url(#supHead)" stroke="#94a3b8" stroke-width="1.2"/>
+      <!-- Anel azul metálico -->
+      <rect x="57" y="45" width="46" height="5" fill="#38bdf8"/>
+      <!-- Portas laterais/traseiras -->
+      <rect x="67" y="67" width="26" height="7" rx="2" fill="#f59e0b"/>
+    </svg>`
+  },
+  hypercardioid: {
+    title: "Hipercardioide (Shotgun)",
+    example: "Ex.: Microfone Direcional / Cinema / Boom",
+    transducer: "Condensador Eletreto / +48 V",
+    principle: "25% Pressão + 75% Gradiente + Tubo",
+    nulls: "105°–110° e 250°–255°",
+    nullAngles: [108, 252],
+    a: 0.25,
+    b: 0.75,
+    rearPorts: true,
+    ribbon: false,
+    note: "<strong>Por que 105°–110° são nulos?</strong> As fendas ao longo do tubo de interferência cancelam ondas laterais fora do eixo, estreitando o feixe frontal e puxando os nulos para perto das laterais (108° e 252°).",
+    svg: `<svg viewBox="0 0 160 160" width="145" height="145">
+      <defs>
+        <linearGradient id="shotBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="50%" stop-color="#475569"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+      </defs>
+      <!-- Tubo longo de interferência -->
+      <rect x="72" y="14" width="16" height="130" rx="5" fill="url(#shotBody)" stroke="#64748b"/>
+      <!-- Fendas acústicas laterais -->
+      <g fill="#f59e0b">
+        <rect x="75" y="22" width="10" height="3" rx="1"/>
+        <rect x="75" y="29" width="10" height="3" rx="1"/>
+        <rect x="75" y="36" width="10" height="3" rx="1"/>
+        <rect x="75" y="43" width="10" height="3" rx="1"/>
+        <rect x="75" y="50" width="10" height="3" rx="1"/>
+        <rect x="75" y="57" width="10" height="3" rx="1"/>
+        <rect x="75" y="64" width="10" height="3" rx="1"/>
+        <rect x="75" y="71" width="10" height="3" rx="1"/>
+      </g>
+      <rect x="72" y="84" width="16" height="4" fill="#38bdf8"/>
+    </svg>`
+  },
+  figure8: {
+    title: "Microfone de Fita (Figura-8)",
+    example: "Ex.: Ribbon de Estúdio (Película Metálica)",
+    transducer: "Fita de Alumínio Corrugada",
+    principle: "100% Gradiente de Pressão",
+    nulls: "90° e 270° (Laterais perpendiculares)",
+    nullAngles: [90, 270],
+    a: 0.0,
+    b: 1.0,
+    rearPorts: true,
+    ribbon: true,
+    note: "<strong>Por que 90° e 270° são nulos?</strong> A fita metálica fica suspensa entre dois ímãs com a frente e o verso totalmente abertos. Um som vindo exatamente de 90° ou 270° atinge os dois lados da fita ao mesmo tempo, sem diferença de pressão.",
+    svg: `<svg viewBox="0 0 160 160" width="145" height="145">
+      <defs>
+        <linearGradient id="ribMetal" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#64748b"/>
+          <stop offset="50%" stop-color="#e2e8f0"/>
+          <stop offset="100%" stop-color="#475569"/>
+        </linearGradient>
+      </defs>
+      <!-- Base -->
+      <rect x="71" y="96" width="18" height="46" rx="4" fill="url(#ribMetal)"/>
+      <!-- Grade retangular clássica de fita -->
+      <rect x="61" y="20" width="38" height="76" rx="12" fill="url(#ribMetal)" stroke="#94a3b8" stroke-width="1.5"/>
+      <!-- Janela aberta mostrando a fita interna -->
+      <rect x="68" y="28" width="24" height="60" rx="6" fill="#0f172a"/>
+      <!-- Fita corrugada central -->
+      <path d="M80 31 L77 35 L83 39 L77 43 L83 47 L77 51 L83 55 L77 59 L83 63 L77 67 L83 71 L77 75 L83 79 L80 84" stroke="#f59e0b" stroke-width="2.2" fill="none"/>
+    </svg>`
+  }
+};
+
+let currentKey = "omni";
+let angleDeg = 0;
+let autoRotate = false;
+let phase = 0;
+
+const menuButtons = document.querySelectorAll(".menu-btn");
+const angleSlider = document.getElementById("angleSlider");
+const angleDisplay = document.getElementById("angleDisplay");
+const autoRotateBtn = document.getElementById("autoRotateBtn");
+const quickAnglesDiv = document.getElementById("quickAngles");
+
+const waveCanvas = document.getElementById("waveCanvas");
+const wCtx = waveCanvas.getContext("2d");
+const polarCanvas = document.getElementById("polarCanvas");
+const pCtx = polarCanvas.getContext("2d");
+
+function selectMic(key) {
+  currentKey = key;
+  const mic = MICS[key];
+
+  menuButtons.forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.type === key);
+  });
+
+  document.getElementById("micImageContainer").innerHTML = mic.svg;
+  document.getElementById("micTitle").textContent = mic.title;
+  document.getElementById("micExample").textContent = mic.example;
+  document.getElementById("nullTag").textContent = "Nulos: " + mic.nulls;
+  document.getElementById("capsuleStatus").textContent = mic.rearPorts ? "Frente + Portas Traseiras" : "Apenas Frente (Selada)";
+
+  document.getElementById("specsList").innerHTML = `
+    <li><span class="label">Transdução:</span><span class="val">${mic.transducer}</span></li>
+    <li><span class="label">Princípio:</span><span class="val">${mic.principle}</span></li>
+    <li><span class="label">Ângulos Nulos:</span><span class="val" style="color:#fca5a5;">${mic.nulls}</span></li>
+  `;
+
+  document.getElementById("physicsNote").innerHTML = mic.note;
+
+  // Botões rápidos de ângulo
+  quickAnglesDiv.innerHTML = "";
+  const presets = [0, 90, 108, 125, 180, 270];
+  presets.forEach(deg => {
+    const isNull = mic.nullAngles.some(n => Math.abs(n - deg) <= 3);
+    const btn = document.createElement("button");
+    btn.className = "q-btn" + (isNull ? " null-btn" : "");
+    btn.textContent = isNull ? `${deg}° (Nulo)` : `${deg}°`;
+    btn.onclick = () => {
+      autoRotate = false;
+      autoRotateBtn.textContent = "Girar Automaticamente";
+      setAngle(deg);
+    };
+    quickAnglesDiv.appendChild(btn);
+  });
+}
+
+function setAngle(deg) {
+  angleDeg = ((deg % 360) + 360) % 360;
+  angleSlider.value = Math.round(angleDeg);
+  angleDisplay.textContent = Math.round(angleDeg) + "°";
+}
+
+menuButtons.forEach(btn => {
+  btn.addEventListener("click", () => selectMic(btn.dataset.type));
+});
+
+angleSlider.addEventListener("input", (e) => {
+  autoRotate = false;
+  autoRotateBtn.textContent = "Girar Automaticamente";
+  setAngle(Number(e.target.value));
+});
+
+autoRotateBtn.addEventListener("click", () => {
+  autoRotate = !autoRotate;
+  autoRotateBtn.textContent = autoRotate ? "Pausar Rotação" : "Girar Automaticamente";
+});
+
+function getResponse(mic, deg) {
+  const rad = (deg * Math.PI) / 180;
+  return mic.a + mic.b * Math.cos(rad);
+}
+
+function drawPolar() {
+  const mic = MICS[currentKey];
+  const w = polarCanvas.width;
+  const h = polarCanvas.height;
+  const cx = w / 2;
+  const cy = h / 2 + 6;
+  const maxR = 122;
+
+  pCtx.clearRect(0, 0, w, h);
+
+  // Grades circulares
+  pCtx.strokeStyle = "#1e293b";
+  pCtx.lineWidth = 1;
+  [0.25, 0.5, 0.75, 1].forEach(frac => {
+    pCtx.beginPath();
+    pCtx.arc(cx, cy, maxR * frac, 0, Math.PI * 2);
+    pCtx.stroke();
+  });
+
+  // Eixos angulares
+  for (let d = 0; d < 360; d += 30) {
+    const r = ((d - 90) * Math.PI) / 180;
+    pCtx.beginPath();
+    pCtx.moveTo(cx, cy);
+    pCtx.lineTo(cx + Math.cos(r) * maxR, cy + Math.sin(r) * maxR);
+    pCtx.stroke();
+
+    const lx = cx + Math.cos(r) * (maxR + 18);
+    const ly = cy + Math.sin(r) * (maxR + 18);
+    pCtx.fillStyle = "#94a3b8";
+    pCtx.font = "11px system-ui";
+    pCtx.textAlign = "center";
+    pCtx.textBaseline = "middle";
+    pCtx.fillText(d + "°", lx, ly);
+  }
+
+  // Destaque dos ângulos nulos
+  mic.nullAngles.forEach(nd => {
+    const nr = ((nd - 90) * Math.PI) / 180;
+    pCtx.strokeStyle = "rgba(239, 68, 68, 0.75)";
+    pCtx.setLineDash([4, 4]);
+    pCtx.lineWidth = 2;
+    pCtx.beginPath();
+    pCtx.moveTo(cx, cy);
+    pCtx.lineTo(cx + Math.cos(nr) * (maxR + 6), cy + Math.sin(nr) * (maxR + 6));
+    pCtx.stroke();
+    pCtx.setLineDash([]);
+  });
+
+  // Curva do Padrão Polar
+  pCtx.beginPath();
+  for (let d = 0; d <= 360; d += 2) {
+    const resp = Math.abs(getResponse(mic, d));
+    const rad = ((d - 90) * Math.PI) / 180;
+    const x = cx + Math.cos(rad) * (resp * maxR);
+    const y = cy + Math.sin(rad) * (resp * maxR);
+    if (d === 0) pCtx.moveTo(x, y);
+    else pCtx.lineTo(x, y);
+  }
+  pCtx.closePath();
+  pCtx.fillStyle = "rgba(56, 189, 248, 0.22)";
+  pCtx.fill();
+  pCtx.strokeStyle = "#38bdf8";
+  pCtx.lineWidth = 2.5;
+  pCtx.stroke();
+
+  // Ponto do ângulo atual
+  const curResp = Math.abs(getResponse(mic, angleDeg));
+  const curRad = ((angleDeg - 90) * Math.PI) / 180;
+  const px = cx + Math.cos(curRad) * (curResp * maxR);
+  const py = cy + Math.sin(curRad) * (curResp * maxR);
+
+  pCtx.strokeStyle = "#22c55e";
+  pCtx.lineWidth = 1.5;
+  pCtx.beginPath();
+  pCtx.moveTo(cx, cy);
+  pCtx.lineTo(px, py);
+  pCtx.stroke();
+
+  pCtx.fillStyle = curResp < 0.06 ? "#ef4444" : "#22c55e";
+  pCtx.beginPath();
+  pCtx.arc(px, py, 6, 0, Math.PI * 2);
+  pCtx.fill();
+}
+
+function drawWaveEnvironment() {
+  const mic = MICS[currentKey];
+  const w = waveCanvas.width;
+  const h = waveCanvas.height;
+  const cx = w / 2;
+  const cy = h / 2 + 10;
+
+  wCtx.clearRect(0, 0, w, h);
+
+  // Círculo de referência angular
+  wCtx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+  wCtx.lineWidth = 1;
+  wCtx.beginPath();
+  wCtx.arc(cx, cy, 135, 0, Math.PI * 2);
+  wCtx.stroke();
+
+  // Posição da fonte sonora externa
+  const srcDist = 138;
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  const sx = cx + Math.cos(rad) * srcDist;
+  const sy = cy + Math.sin(rad) * srcDist;
+
+  // Ondas sonoras emitidas pela fonte
+  for (let i = 0; i < 6; i++) {
+    const waveR = ((phase * 1.4 + i * 28) % 168);
+    const alpha = Math.max(0, 1 - waveR / 168);
+    wCtx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.65})`;
+    wCtx.lineWidth = 2;
+    wCtx.beginPath();
+    wCtx.arc(sx, sy, waveR, 0, Math.PI * 2);
+    wCtx.stroke();
+  }
+
+  // Fonte sonora (Alto-falante / Voz)
+  wCtx.fillStyle = "#38bdf8";
+  wCtx.beginPath();
+  wCtx.arc(sx, sy, 11, 0, Math.PI * 2);
+  wCtx.fill();
+  wCtx.fillStyle = "#0f172a";
+  wCtx.font = "bold 10px system-ui";
+  wCtx.textAlign = "center";
+  wCtx.textBaseline = "middle";
+  wCtx.fillText("SOM", sx, sy);
+
+  // Cálculo das forças na frente e atrás do diafragma
+  const rawResp = getResponse(mic, angleDeg);
+  const absResp = Math.abs(rawResp);
+  const vib = Math.sin(phase * 0.18) * absResp * 9;
+
+  // Corpo físico da cápsula no centro (orientada para 0° = topo)
+  const capW = 54;
+  const capH = 76;
+
+  // Corpo metálico lateral da cápsula
+  wCtx.fillStyle = "#334155";
+  wCtx.fillRect(cx - capW / 2, cy - capH / 2 + 12, 8, capH - 12);
+  wCtx.fillRect(cx + capW / 2 - 8, cy - capH / 2 + 12, 8, capH - 12);
+
+  // Traseira da cápsula (selada no omni, aberta com portas nos direcionais)
+  if (!mic.rearPorts) {
+    wCtx.fillStyle = "#475569";
+    wCtx.fillRect(cx - capW / 2, cy + capH / 2 - 8, capW, 10);
+    wCtx.fillStyle = "#94a3b8";
+    wCtx.font = "10px system-ui";
+    wCtx.fillText("Câmara Selada", cx, cy + capH / 2 + 14);
+  } else {
+    // Portas acústicas traseiras
+    wCtx.fillStyle = "#f59e0b";
+    wCtx.fillRect(cx - capW / 2 + 8, cy + capH / 2 - 6, 10, 6);
+    wCtx.fillRect(cx + capW / 2 - 18, cy + capH / 2 - 6, 10, 6);
+    wCtx.fillStyle = "#fbbf24";
+    wCtx.font = "10px system-ui";
+    wCtx.fillText(mic.ribbon ? "Abertura Traseira Livre" : "Portas Acústicas + Atraso", cx, cy + capH / 2 + 14);
+  }
+
+  // Setas de pressão atuando no diafragma
+  const frontForce = Math.sin(phase * 0.18);
+  const rearForce = mic.rearPorts ? Math.sin(phase * 0.18 - Math.PI * (1 - Math.cos((angleDeg * Math.PI) / 180)) * 0.5) : 0;
+
+  // Seta frontal (verde)
+  const fLen = 14 + Math.abs(frontForce) * 12;
+  wCtx.strokeStyle = "#22c55e";
+  wCtx.lineWidth = 3;
+  wCtx.beginPath();
+  wCtx.moveTo(cx, cy - capH / 2 - fLen);
+  wCtx.lineTo(cx, cy - capH / 2 + 2);
+  wCtx.stroke();
+
+  // Seta traseira (laranja) quando há portas acústicas
+  if (mic.rearPorts) {
+    const rLen = 14 + Math.abs(rearForce) * 12;
+    wCtx.strokeStyle = "#f59e0b";
+    wCtx.lineWidth = 3;
+    wCtx.beginPath();
+    wCtx.moveTo(cx, cy + capH / 2 + rLen + 16);
+    wCtx.lineTo(cx, cy + capH / 2 + 2);
+    wCtx.stroke();
+  }
+
+  // Diafragma vibrante (ou fita)
+  const diagY = cy - capH / 2 + 12 + vib;
+  wCtx.strokeStyle = absResp < 0.07 ? "#ef4444" : "#22c55e";
+  wCtx.lineWidth = 4;
+  wCtx.beginPath();
+  wCtx.moveTo(cx - capW / 2 + 8, cy - capH / 2 + 12);
+  wCtx.quadraticCurveTo(cx, diagY + vib * 0.7, cx + capW / 2 - 8, cy - capH / 2 + 12);
+  wCtx.stroke();
+
+  wCtx.fillStyle = "#e2e8f0";
+  wCtx.font = "10px system-ui";
+  wCtx.fillText("Frente (0°)", cx, cy - capH / 2 - 28);
+
+  // Atualizar medidores
+  const pct = Math.round(absResp * 100);
+  const db = absResp <= 0.005 ? "-∞ dB (Nulo)" : (20 * Math.log10(absResp)).toFixed(1) + " dB";
+  document.getElementById("ampMeter").textContent = pct + "%";
+  document.getElementById("ampMeter").style.color = pct < 10 ? "#ef4444" : "#22c55e";
+  document.getElementById("dbMeter").textContent = db;
+
+  const diagEl = document.getElementById("diagState");
+  if (pct < 8) {
+    diagEl.textContent = "Parado (Cancelado)";
+    diagEl.style.color = "#ef4444";
+  } else if (pct < 65) {
+    diagEl.textContent = "Vibração Parcial";
+    diagEl.style.color = "#f59e0b";
+  } else {
+    diagEl.textContent = "Vibração Intensa";
+    diagEl.style.color = "#22c55e";
+  }
+}
+
+function animate() {
+  phase += 1;
+  if (autoRotate) {
+    setAngle(angleDeg + 0.6);
+  }
+  drawWaveEnvironment();
+  drawPolar();
+  requestAnimationFrame(animate);
+}
+
+selectMic("omni");
+animate();
+</script>
+</body>
+</html>
